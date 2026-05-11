@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ultimate Neon Tic Tac Toe</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,sans-serif;
+}
+
+body{
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:linear-gradient(135deg,#050816,#180028,#001b3d);
+    overflow:hidden;
+    color:white;
+}
+
+.container{
+    width:95%;
+    max-width:480px;
+    background:rgba(255,255,255,0.05);
+    border:2px solid rgba(255,255,255,0.1);
+    backdrop-filter:blur(12px);
+    border-radius:25px;
+    padding:20px;
+    text-align:center;
+    box-shadow:0 0 30px #8a2be2;
+}
+
+h1{
+    font-size:2.3rem;
+    margin-bottom:15px;
+    color:#d291ff;
+    text-shadow:0 0 15px #9d4edd;
+}
+
+.buttons button,
+.controls button{
+    margin:6px;
+    padding:12px 16px;
+    border:none;
+    border-radius:12px;
+    cursor:pointer;
+    font-weight:bold;
+    font-size:0.95rem;
+    color:white;
+    background:linear-gradient(45deg,#6a00f4,#3a0ca3,#003566);
+    transition:0.3s;
+    box-shadow:0 0 15px #7b2ff7;
+}
+
+button:hover{
+    transform:scale(1.06);
+}
+
+.status{
+    margin:15px 0;
+    font-size:1.2rem;
+    color:#7df9ff;
+}
+
+.board{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:10px;
+    margin-top:20px;
+}
+
+.cell{
+    height:105px;
+    background:rgba(255,255,255,0.08);
+    border:2px solid #7b2ff7;
+    border-radius:18px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:3rem;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+.cell:hover{
+    background:rgba(123,47,247,0.25);
+    transform:scale(1.03);
+}
+
+.x{
+    color:#7df9ff;
+    text-shadow:0 0 15px #7df9ff;
+}
+
+.o{
+    color:#ff8dfd;
+    text-shadow:0 0 15px #ff8dfd;
+}
+
+.win{
+    background:#1b4332 !important;
+    animation:glow 0.8s infinite alternate;
+}
+
+@keyframes glow{
+    from{
+        box-shadow:0 0 10px #00ff99;
+    }
+    to{
+        box-shadow:0 0 25px #00ffcc;
+    }
+}
+
+.scoreboard{
+    margin-top:20px;
+    display:flex;
+    justify-content:space-between;
+    background:rgba(255,255,255,0.05);
+    padding:12px;
+    border-radius:15px;
+}
+
+.score{
+    font-size:1rem;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h1>ULTIMATE NEON TIC TAC TOE</h1>
+
+<div class="buttons">
+    <button onclick="setMode('friend')">Play With Friend</button>
+    <button onclick="setMode('ai')">Play With AI</button>
+</div>
+
+<div class="buttons">
+    <button onclick="setDifficulty('easy')">Easy AI</button>
+    <button onclick="setDifficulty('medium')">Medium AI</button>
+    <button onclick="setDifficulty('hard')">Hard AI</button>
+</div>
+
+<div class="controls">
+    <button onclick="startGame()">Start Game</button>
+    <button onclick="restartGame()">Restart</button>
+</div>
+
+<div class="status" id="status">
+    Choose Mode & Start Game
+</div>
+
+<div class="board" id="board">
+    <div class="cell" data-index="0"></div>
+    <div class="cell" data-index="1"></div>
+    <div class="cell" data-index="2"></div>
+    <div class="cell" data-index="3"></div>
+    <div class="cell" data-index="4"></div>
+    <div class="cell" data-index="5"></div>
+    <div class="cell" data-index="6"></div>
+    <div class="cell" data-index="7"></div>
+    <div class="cell" data-index="8"></div>
+</div>
+
+<div class="scoreboard">
+    <div class="score">Player X: <span id="scoreX">0</span></div>
+    <div class="score">Player O / AI: <span id="scoreO">0</span></div>
+    <div class="score">Draws: <span id="draws">0</span></div>
+</div>
+
+</div>
+
+<script>
+
+const cells = document.querySelectorAll('.cell');
+const statusText = document.getElementById('status');
+
+let board = ["","","","","","","","",""];
+let currentPlayer = "X";
+let running = false;
+
+let gameMode = "friend";
+let difficulty = "hard";
+
+let scoreX = 0;
+let scoreO = 0;
+let draws = 0;
+
+const winConditions = [
+[0,1,2],
+[3,4,5],
+[6,7,8],
+[0,3,6],
+[1,4,7],
+[2,5,8],
+[0,4,8],
+[2,4,6]
+];
+
+cells.forEach(cell=>{
+    cell.addEventListener('click',cellClicked);
+});
+
+function setMode(mode){
+    gameMode = mode;
+    statusText.textContent = `Mode: ${mode.toUpperCase()}`;
+}
+
+function setDifficulty(level){
+    difficulty = level;
+    statusText.textContent = `AI Difficulty: ${level.toUpperCase()}`;
+}
+
+function startGame(){
+
+    board = ["","","","","","","","",""];
+    currentPlayer = "X";
+    running = true;
+
+    cells.forEach(cell=>{
+        cell.textContent = "";
+        cell.classList.remove("x","o","win");
+    });
+
+    statusText.textContent = `Player ${currentPlayer}'s Turn`;
+}
+
+function cellClicked(){
+
+    const index = this.dataset.index;
+
+    if(board[index] !== "" || !running){
+        return;
+    }
+
+    updateCell(this,index);
+    checkWinner();
+
+    if(gameMode === "ai" && currentPlayer === "O" && running){
+        setTimeout(aiMove,400);
+    }
+}
+
+function updateCell(cell,index){
+
+    board[index] = currentPlayer;
+    cell.textContent = currentPlayer;
+    cell.classList.add(currentPlayer.toLowerCase());
+}
+
+function changePlayer(){
+
+    currentPlayer = currentPlayer === "X" ? "O" : "X";
+    statusText.textContent = `Player ${currentPlayer}'s Turn`;
+}
+
+function checkWinner(){
+
+    let roundWon = false;
+
+    for(let i=0;i<winConditions.length;i++){
+
+        const condition = winConditions[i];
+
+        const a = board[condition[0]];
+        const b = board[condition[1]];
+        const c = board[condition[2]];
+
+        if(a === "" || b === "" || c === ""){
+            continue;
+        }
+
+        if(a === b && b === c){
+
+            roundWon = true;
+
+            condition.forEach(index=>{
+                cells[index].classList.add("win");
+            });
+
+            break;
+        }
+    }
+
+    if(roundWon){
+
+        statusText.textContent = `${currentPlayer} WINS!`;
+
+        if(currentPlayer === "X"){
+            scoreX++;
+            document.getElementById('scoreX').textContent = scoreX;
+        }
+        else{
+            scoreO++;
+            document.getElementById('scoreO').textContent = scoreO;
+        }
+
+        running = false;
+        return;
+    }
+
+    if(!board.includes("")){
+
+        statusText.textContent = "DRAW!";
+        draws++;
+        document.getElementById('draws').textContent = draws;
+
+        running = false;
+        return;
+    }
+
+    changePlayer();
+}
+
+function aiMove(){
+
+    let move;
+
+    if(difficulty === "easy"){
+        move = randomMove();
+    }
+
+    else if(difficulty === "medium"){
+
+        if(Math.random() < 0.5){
+            move = bestMove();
+        }
+        else{
+            move = randomMove();
+        }
+    }
+
+    else{
+        move = bestMove();
+    }
+
+    board[move] = "O";
+
+    cells[move].textContent = "O";
+    cells[move].classList.add("o");
+
+    checkWinner();
+}
+
+function randomMove(){
+
+    let empty = [];
+
+    board.forEach((cell,index)=>{
+        if(cell === ""){
+            empty.push(index);
+        }
+    });
+
+    return empty[Math.floor(Math.random()*empty.length)];
+}
+
+function bestMove(){
+
+    let bestScore = -Infinity;
+    let move;
+
+    for(let i=0;i<9;i++){
+
+        if(board[i] === ""){
+
+            board[i] = "O";
+
+            let score = minimax(board,0,false);
+
+            board[i] = "";
+
+            if(score > bestScore){
+                bestScore = score;
+                move = i;
+            }
+        }
+    }
+
+    return move;
+}
+
+function minimax(board,depth,isMaximizing){
+
+    let result = checkWinnerMini();
+
+    if(result !== null){
+
+        const scores = {
+            O: 1,
+            X: -1,
+            draw: 0
+        };
+
+        return scores[result];
+    }
+
+    if(isMaximizing){
+
+        let bestScore = -Infinity;
+
+        for(let i=0;i<9;i++){
+
+            if(board[i] === ""){
+
+                board[i] = "O";
+
+                let score = minimax(board,depth+1,false);
+
+                board[i] = "";
+
+                bestScore = Math.max(score,bestScore);
+            }
+        }
+
+        return bestScore;
+    }
+
+    else{
+
+        let bestScore = Infinity;
+
+        for(let i=0;i<9;i++){
+
+            if(board[i] === ""){
+
+                board[i] = "X";
+
+                let score = minimax(board,depth+1,true);
+
+                board[i] = "";
+
+                bestScore = Math.min(score,bestScore);
+            }
+        }
+
+        return bestScore;
+    }
+}
+
+function checkWinnerMini(){
+
+    for(let condition of winConditions){
+
+        let [a,b,c] = condition;
+
+        if(board[a] && board[a] === board[b] && board[a] === board[c]){
+            return board[a];
+        }
+    }
+
+    if(!board.includes("")){
+        return "draw";
+    }
+
+    return null;
+}
+
+function restartGame(){
+    startGame();
+}
+
+</script>
+
+</body>
+</html>
